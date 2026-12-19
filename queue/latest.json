@@ -1,18 +1,89 @@
 {
- "id": "test-2026-12-20",
+ "id": "2026-12-20",
  "generated": "2026-12-20",
  "items": [
   {
-   "postId": "CHL-20261219-01",
+   "postId": "GLW-20261220-01",
+   "product": "Candii Glow",
+   "mediaType": "Video",
+   "videoUrl": "https://raw.githubusercontent.com/claudecandii-gif/candii-videos/media/videos/2026-12/Candii_Glow_ThreeStepRoutine.mp4",
+   "previewUrl": "https://github.com/claudecandii-gif/candii-videos/blob/media/videos/2026-12/Candii_Glow_ThreeStepRoutine.mp4",
+   "caption": "Shelf full of skincare, but no real routine? ✨\n\nHere's how Candii Glow fits into your day in 3 simple steps:\n\n1️⃣ What goes in: glutathione, vitamin C, zinc, biotin, amla and beetroot extract, all in one capsule\n2️⃣ Take one capsule after a meal, with a glass of water\n3️⃣ Keep the basics: water, sunscreen and good sleep\n\nDaily skin-care support, made simple.\n\nOrder at getcandii.in 👉 link in bio\n\n*Food supplement. Results may vary.\n\n#CandiiGlow #SkincareRoutine #Glutathione #VitaminC #Amla #SkincareIndia",
+   "date": "2026-12-20",
+   "slot": "9 AM",
+   "notes": "Your Glow Routine in 3 Steps | How-to-use | 2D cartoon animation"
+  },
+  {
+   "postId": "ANT-20261220-01",
+   "product": "Candii Anti-Odor",
+   "mediaType": "Video",
+   "videoUrl": "https://raw.githubusercontent.com/claudecandii-gif/candii-videos/media/videos/2026-12/Candii_AntiOdor_FreshnessMyths.mp4",
+   "previewUrl": "https://github.com/claudecandii-gif/candii-videos/blob/media/videos/2026-12/Candii_AntiOdor_FreshnessMyths.mp4",
+   "caption": "Myth or fact? 🌿 Three freshness myths, busted.\n\n❌ Myth: freshness only comes from a spray.\n✅ Fact: Candii Anti-Odor works as an internal deodorizer, freshness from within.\n\n❌ Myth: chlorophyll is only for plants.\n✅ Fact: chlorophyllin has a long history of use as an internal deodorizer.\n\n❌ Myth: a natural routine is complicated.\n✅ Fact: chlorophyll (chlorophyllin), parsley and peppermint. One capsule a day.\n\nOrder at getcandii.in 👉 link in bio\n\n*Food supplement. Results may vary.\n\n#CandiiAntiOdor #MythVsFact #Chlorophyll #FreshFromWithin #NaturalWellness",
+   "date": "2026-12-20",
+   "slot": "1 PM",
+   "notes": "Freshness Myths, Busted | Myth vs fact | Motion graphics"
+  },
+  {
+   "postId": "CHL-20261220-01",
    "product": "Candii Chill",
    "mediaType": "Video",
-   "videoUrl": "https://raw.githubusercontent.com/claudecandii-gif/candii-videos/media/videos/2026-12/Candii_Chill_CalmDayHourByHour.mp4",
-   "previewUrl": "https://github.com/claudecandii-gif/candii-videos/blob/media/videos/2026-12/Candii_Chill_CalmDayHourByHour.mp4",
-   "caption": "Some days run on calm, not chaos. 🌿\n\nA Calm Day, Hour by Hour: from the first alarm to the last email, Candii Chill fits into a steady daily routine.\n\nInside every capsule:\n• Ashwagandha (KSM-66)\n• L-Theanine\n• L-Tyrosine\n• Vitamins B6 & B12\n\nNo caffeine. One capsule a day.\n\nRelax, restore, unwind 👉 getcandii.in (link in bio)\n\n#CandiiChill #Ashwagandha #LTheanine #DailyRoutine #SelfCareIndia",
+   "videoUrl": "https://raw.githubusercontent.com/claudecandii-gif/candii-videos/media/videos/2026-12/Candii_Chill_StraightAnswers.mp4",
+   "previewUrl": "https://github.com/claudecandii-gif/candii-videos/blob/media/videos/2026-12/Candii_Chill_StraightAnswers.mp4",
+   "caption": "Your Candii Chill questions, answered 🎤\n\nQ: Any caffeine?\nA: None at all. Candii Chill is made for calm focus.\n\nQ: What's inside?\nA: Ashwagandha (KSM-66), L-theanine, L-tyrosine, and vitamins B6 & B12.\n\nQ: How do I take it?\nA: One capsule a day, as part of your routine.\n\nGot more questions? Drop them in the comments 👇\n\nOrder at getcandii.in 👉 link in bio\n\n*Food supplement. Results may vary.\n\n#CandiiChill #Ashwagandha #LTheanine #CalmFocus #NoCaffeine #WellnessIndia",
    "date": "2026-12-20",
    "slot": "7 PM",
-   "notes": "End-to-end test Reel: A Calm Day, Hour by Hour (silent visual story, 30 s)"
+   "notes": "Chill Q&A: Straight Answers | FAQ | Interview-style animation"
   }
  ],
- "planner": []
+ "planner": [
+  {
+   "tab": "Daily Content Calendar",
+   "values": [
+    "20-12-2026",
+    "Sunday",
+    "Candii Glow",
+    "GLW-20261220-01",
+    "How-to-use",
+    "Your Glow Routine in 3 Steps",
+    "Approved",
+    "Completed",
+    "Pending",
+    "2026-12-20 9 AM",
+    "Style: 2D cartoon animation | Video: https://raw.githubusercontent.com/claudecandii-gif/candii-videos/media/videos/2026-12/Candii_Glow_ThreeStepRoutine.mp4"
+   ]
+  },
+  {
+   "tab": "Daily Content Calendar",
+   "values": [
+    "20-12-2026",
+    "Sunday",
+    "Candii Anti-Odor",
+    "ANT-20261220-01",
+    "Myth vs fact",
+    "Freshness Myths, Busted",
+    "Approved",
+    "Completed",
+    "Pending",
+    "2026-12-20 1 PM",
+    "Style: Motion graphics | Video: https://raw.githubusercontent.com/claudecandii-gif/candii-videos/media/videos/2026-12/Candii_AntiOdor_FreshnessMyths.mp4"
+   ]
+  },
+  {
+   "tab": "Daily Content Calendar",
+   "values": [
+    "20-12-2026",
+    "Sunday",
+    "Candii Chill",
+    "CHL-20261220-01",
+    "FAQ",
+    "Chill Q&A: Straight Answers",
+    "Approved",
+    "Completed",
+    "Pending",
+    "2026-12-20 7 PM",
+    "Style: Interview-style animation | Video: https://raw.githubusercontent.com/claudecandii-gif/candii-videos/media/videos/2026-12/Candii_Chill_StraightAnswers.mp4"
+   ]
+  }
+ ]
 }
