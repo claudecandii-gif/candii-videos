@@ -1,0 +1,10 @@
+SK_MED="#9C6B4A"; SK_WHEAT="#B98262"; SK_DUSKY="#7E5236"; SK_AUNTY="#A47452"
+RAHUL=dict(skin=SK_MED,hair="#151515",hair_style="short",top="#9CC8F0",top_style="shirt",bottom="#1F2A4D",shoe="#1A1A1A",extras={"stubble","lanyard","backpack","watch"})
+KAVYA=dict(skin=SK_WHEAT,hair="#141414",hair_style="ponytail",top="#E0A526",top_style="kurta",bottom="#F5F5F5",shoe="#7A4A2A",extras={"bindi","earrings","tote"},pattern="#B5771A")
+AUNTY=dict(skin=SK_AUNTY,hair="#6E6E6E",hair_style="bun",top="#7D1C2C",top_style="saree",blouse="#7D1C2C",border="#D4A82A",extras={"jasmine","glasses_chain","bangles"})
+SNEHA_NIGHT=dict(skin=SK_MED,hair="#141414",hair_style="messybun",top="#8E929A",top_style="hoodie",bottom="#3A3F4A",extras={"glasses","nosestud","pen"})
+SNEHA_DAY=dict(SNEHA_NIGHT, top="#F6B99A", top_style="kurti", bottom="#F3E9DC", pattern="#E8906A", hair_style="bun", extras={"glasses","nosestud"})
+MOTHER=dict(skin=SK_AUNTY,hair="#8A8A8A",hair_style="plait",top="#3E8E5A",top_style="saree",blouse="#3E8E5A",border="#E8B923",extras={"bindi","bangles"},bindi_col="#C8102E")
+ANANYA_NIGHT=dict(skin=SK_DUSKY,hair="#121212",hair_style="long",top="#C9B6E4",top_style="nightsuit",bottom="#C9B6E4",pattern="#FFFFFF",extras={"earrings"})
+ANANYA_BRIDE=dict(skin=SK_DUSKY,hair="#121212",hair_style="bun",top="#E9A800",top_style="saree",blouse="#B3261E",border="#B3261E",extras={"jasmine","jewellery","bindi","bangles"},bindi_col="#C8102E")
+DEEPA=dict(skin=SK_DUSKY,hair="#121212",hair_style="bob",top="#13838F",top_style="kurta",bottom="#F1E6D6",extras={"earrings","bindi"},pattern="#0D5E66")
