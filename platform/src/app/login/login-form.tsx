@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/browser";
+import { env } from "@/lib/env";
 import { Alert, Button, Card, Field, Input } from "@/components/ui";
 import { mayCreateAccount } from "./actions";
 
@@ -28,9 +30,14 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
       }
     } else {
       const shouldCreateUser = await mayCreateAccount(email).catch(() => false);
-      const { error } = await supabase.auth.signInWithOtp({
+      // Implicit flow: the link carries the session itself, so it works on any device
+      // (the code-based flow only works in the browser that asked for the link).
+      const linkClient = createSupabaseClient(env.supabaseUrl, env.supabaseAnonKey, {
+        auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      });
+      const { error } = await linkClient.auth.signInWithOtp({
         email,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`, shouldCreateUser },
+        options: { emailRedirectTo: `${window.location.origin}/auth/finish?next=${encodeURIComponent(next)}`, shouldCreateUser },
       });
       if (error) setError(/signups not allowed/i.test(error.message) ? "There is no account for this e-mail yet. Ask an Admin to invite you." : error.message);
       else setSent(true);

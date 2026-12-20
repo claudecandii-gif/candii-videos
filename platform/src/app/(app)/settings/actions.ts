@@ -28,7 +28,7 @@ export async function inviteUser(input: { email: string; name: string; role: str
   try {
     const admin = createAdminClient();
     const { error: mailErr } = await admin.auth.admin.inviteUserByEmail(v.email, {
-      redirectTo: `${serverEnv().siteUrl}/auth/callback?next=/settings?welcome=1`,
+      redirectTo: `${serverEnv().siteUrl}/auth/finish?next=${encodeURIComponent("/settings?welcome=1")}`,
       data: { name: v.name },
     });
     if (mailErr) return { ok: true, message: `Invitation saved, but the e-mail could not be sent (${mailErr.message}). They can sign up with this address and will get the role automatically.` };
