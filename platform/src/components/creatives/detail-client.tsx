@@ -64,6 +64,7 @@ export function DownloadButton({ id }: { id: string }) {
 
 export interface EditableCreative {
   id: string;
+  video_url?: string | null;
   name: string;
   angle: string | null;
   hook: string | null;
@@ -92,7 +93,7 @@ export function EditCreativeDialog({ creative, angles, parents }: { creative: Ed
         <Dialog.Overlay className="fixed inset-0 z-50 bg-ink/40" />
         <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] overflow-y-auto rounded-t-2xl bg-surface p-6 shadow-xl sm:inset-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:max-w-2xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
           <Dialog.Title className="text-lg font-semibold">Edit creative details</Dialog.Title>
-          <Dialog.Description className="mt-1 text-sm text-ink-2">The Creative ID, product and video file never change. Upload an edited video as a new creative and link it as a variant.</Dialog.Description>
+          <Dialog.Description className="mt-1 text-sm text-ink-2">The Creative ID, product and video never change. Upload an edited video as a new creative and link it as a variant.</Dialog.Description>
           <form
             className="mt-5 grid gap-4 sm:grid-cols-2"
             onSubmit={(e) => {
@@ -112,6 +113,7 @@ export function EditCreativeDialog({ creative, angles, parents }: { creative: Ed
                   received_at: fd.get("received_at"),
                   tags: String(fd.get("tags") ?? "").split(",").map((t) => t.trim()).filter(Boolean),
                   parent_creative_id: fd.get("parent_creative_id") || null,
+                  ...(creative.video_url ? { video_url: String(fd.get("video_url") ?? "") } : {}),
                 });
                 if (!r.ok) return setError(r.error);
                 setOpen(false);
@@ -120,6 +122,11 @@ export function EditCreativeDialog({ creative, angles, parents }: { creative: Ed
             }}
           >
             <Field label="Creative name" required className="sm:col-span-2"><Input name="name" defaultValue={creative.name} required maxLength={200} /></Field>
+            {creative.video_url && (
+              <Field label="Video link" required className="sm:col-span-2" hint="Fix a broken share link. It must point to the same video.">
+                <Input name="video_url" type="url" defaultValue={creative.video_url} required maxLength={2000} />
+              </Field>
+            )}
             <Field label="Angle">
               <Select name="angle" defaultValue={creative.angle ?? ""}><option value="">—</option>{angles.map((a) => <option key={a}>{a}</option>)}</Select>
             </Field>

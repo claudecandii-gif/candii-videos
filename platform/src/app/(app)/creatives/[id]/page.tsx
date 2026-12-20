@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, GitBranch, Plus } from "lucide-react";
+import { ArrowLeft, ExternalLink, GitBranch, Plus } from "lucide-react";
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, Stat } from "@/components/ui";
 import { CreativeStatusBadge, DeploymentStatusBadge, PerformanceLabelBadge } from "@/components/status";
 import { MetricChart } from "@/components/charts/metric-chart";
@@ -13,6 +13,7 @@ import { can, NOTE_TYPES, type NoteType } from "@/lib/domain";
 import { isHighCtrLowConversion, performanceLabel } from "@/lib/labels";
 import { suggestedAdName } from "@/lib/creative-code";
 import * as f from "@/lib/format";
+import { embedUrlFor, SOURCE_LABELS, videoSource } from "@/lib/video-links";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -49,14 +50,39 @@ export default async function CreativeDetailPage({ params }: { params: Promise<{
       {/* hero */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[380px_minmax(0,1fr)]">
         <Card className="overflow-hidden">
-          {videoUrl ? (
+          {c.video_url ? (
+            embedUrlFor(c.video_url) ? (
+              <iframe
+                src={embedUrlFor(c.video_url)!}
+                title={`${c.creative_code} video`}
+                allow="autoplay; fullscreen"
+                allowFullScreen
+                referrerPolicy="no-referrer"
+                className="aspect-[4/5] max-h-[60vh] w-full border-0 bg-ink lg:max-h-none"
+              />
+            ) : (
+              <a href={c.video_url} target="_blank" rel="noopener noreferrer" className="group relative grid aspect-[4/5] max-h-[60vh] w-full place-items-center overflow-hidden bg-ink lg:max-h-none">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {thumbUrl && <img src={thumbUrl} alt="" className="absolute inset-0 size-full object-contain opacity-70" />}
+                <span className="relative inline-flex items-center gap-2 rounded-lg bg-surface px-4 py-2 text-sm font-medium text-ink shadow group-hover:underline">
+                  <ExternalLink className="size-4" /> Open video
+                </span>
+              </a>
+            )
+          ) : videoUrl ? (
             <video src={videoUrl} poster={thumbUrl ?? undefined} controls playsInline preload="metadata" className="aspect-[4/5] max-h-[60vh] w-full bg-ink object-contain lg:max-h-none" />
           ) : (
             <div className="grid aspect-[4/5] place-items-center bg-line-2 text-sm text-ink-3">Video unavailable</div>
           )}
           <div className="flex flex-wrap items-center gap-2 p-3 text-xs text-ink-3">
-            <span className="truncate">{c.original_filename}</span>
-            <span>· {f.fileSize(c.file_size)}</span>
+            {c.video_url ? (
+              <a href={c.video_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ink-2 underline-offset-2 hover:underline">
+                Linked from {SOURCE_LABELS[videoSource(c.video_url)]} <ExternalLink className="size-3" />
+              </a>
+            ) : (
+              <span className="truncate">{c.original_filename}</span>
+            )}
+            {c.file_size !== null && <span>· {f.fileSize(c.file_size)}</span>}
             {c.duration_seconds !== null && <span>· {f.duration(c.duration_seconds)}</span>}
             {c.width && <span>· {c.width}×{c.height}</span>}
           </div>
@@ -79,7 +105,13 @@ export default async function CreativeDetailPage({ params }: { params: Promise<{
               {manage && (
                 <ButtonLink href={`/deployments/new?creative=${c.id}`} size="sm"><Plus className="size-4" /> Add deployment</ButtonLink>
               )}
-              <DownloadButton id={c.id} />
+              {c.video_url ? (
+                <a href={c.video_url} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink hover:bg-plane">
+                  <ExternalLink className="size-4" /> Open in {SOURCE_LABELS[videoSource(c.video_url)]}
+                </a>
+              ) : (
+                <DownloadButton id={c.id} />
+              )}
               {canEdit && <EditCreativeDialog creative={c} angles={angles} parents={parents.data ?? []} />}
             </div>
           </div>

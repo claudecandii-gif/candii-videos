@@ -17,7 +17,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (data model, metric de
 | Item | Where to get it | Required? |
 |---|---|---|
 | Supabase project URL + anon key + service_role key | supabase.com → New project → Project Settings → API | Yes |
-| Supabase **Pro** plan (or higher) | Needed for video uploads over 50 MB (free plan caps files at 50 MB) | For real videos |
+| Supabase **Pro** plan (or higher) | Needed for video **uploads** over 50 MB (free plan: 50 MB per file, 1 GB in total). Not needed if big videos are added as **Google Drive / Canva links** | Optional |
 | Vercel account | vercel.com, import this repository | For hosting |
 | Meta system-user token (`ads_read`) + ad account ID | See docs/META_INTEGRATION.md | Optional. CSV/XLSX import works without it |
 | `CRON_SECRET` | Any random string ≥ 16 chars | Only for the daily automatic sync |

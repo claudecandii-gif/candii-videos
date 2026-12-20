@@ -4,7 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Client } from "pg";
-import { addAd, addCreative, createTestDb, deploy, seedTeam, TEST_DATABASE_URL, type Db } from "./harness";
+import { addAd, addCreative, addLinkedCreative, createTestDb, deploy, seedTeam, TEST_DATABASE_URL, type Db } from "./harness";
 import { deriveMetrics, normaliseTotals } from "@/lib/metrics";
 
 const d = TEST_DATABASE_URL ? describe : describe.skip;
@@ -101,6 +101,36 @@ d("database integrity", () => {
       const cr = await addCreative(db, team.admin, team.product.GLO, "Immutable");
       await expect(db.as(team.admin, (c) => c.query("update public.creatives set creative_code = 'CND-GLO-999' where id = $1", [cr.id]))).rejects.toThrow(/permanent/);
       await expect(db.as(team.admin, (c) => c.query("update public.creatives set product_id = $2 where id = $1", [cr.id, team.product.CHI]))).rejects.toThrow(/product/);
+    });
+  });
+
+  describe("video links", () => {
+    it("a linked creative gets the next Creative ID like an upload", async () => {
+      const up = await addCreative(db, team.creative, team.product.CHI, "Uploaded chill");
+      const ln = await addLinkedCreative(db, team.creative, team.product.CHI, "Linked chill", "https://drive.google.com/file/d/abc123/view");
+      expect(Number(ln.creative_code.split("-")[2])).toBe(Number(up.creative_code.split("-")[2]) + 1);
+    });
+
+    it("needs exactly one video source and an https link", async () => {
+      const id = "00000000-0000-4000-8000-000000000001";
+      await expect(db.as(team.creative, (c) => c.query(
+        "insert into public.creatives (id, name, product_id, video_storage_path, video_url, original_filename, uploaded_by) values ($1, 'Both', $2, $3, 'https://x.test/v', 'v.mp4', $4)",
+        [id, team.product.GLO, `${id}/video.mp4`, team.creative]))).rejects.toThrow(/one_video_source/);
+      await expect(db.as(team.creative, (c) => c.query(
+        "insert into public.creatives (name, product_id, original_filename, uploaded_by) values ('Neither', $1, 'v.mp4', $2)",
+        [team.product.GLO, team.creative]))).rejects.toThrow(/one_video_source/);
+      await expect(addLinkedCreative(db, team.creative, team.product.GLO, "Plain http", "http://drive.google.com/x")).rejects.toThrow(/video_url/);
+    });
+
+    it("the link can be corrected but not removed; uploads can't become links; ads managers can't touch it", async () => {
+      const ln = await addLinkedCreative(db, team.creative, team.product.AOD, "Fixable", "https://drive.google.com/file/d/old/view");
+      await db.as(team.creative, (c) => c.query("update public.creatives set video_url = 'https://drive.google.com/file/d/new/view' where id = $1", [ln.id]));
+      await expect(db.as(team.creative, (c) => c.query("update public.creatives set video_url = null where id = $1", [ln.id]))).rejects.toThrow(/one_video_source/);
+      await expect(db.as(team.ads, (c) => c.query("update public.creatives set video_url = 'https://evil.test/x' where id = $1", [ln.id]))).rejects.toThrow(/Ads managers/);
+      const up = await addCreative(db, team.creative, team.product.AOD, "Uploaded");
+      await expect(db.as(team.admin, (c) => c.query("update public.creatives set video_storage_path = null, video_url = 'https://x.test/v' where id = $1", [up.id]))).rejects.toThrow(/cannot be replaced/);
+      const { rows } = await db.client.query("select video_url from public.creatives where id = $1", [ln.id]);
+      expect(rows[0].video_url).toBe("https://drive.google.com/file/d/new/view");
     });
   });
 

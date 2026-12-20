@@ -101,6 +101,17 @@ export async function addCreative(db: Db, userId: string, productId: string, nam
   });
 }
 
+export async function addLinkedCreative(db: Db, userId: string, productId: string, name: string, url: string) {
+  return db.as(userId, async (c) => {
+    const { rows } = await c.query(
+      `insert into public.creatives (name, product_id, video_url, original_filename, uploaded_by)
+       values ($1, $2, $3, 'Linked video', $4) returning *`,
+      [name, productId, url, userId],
+    );
+    return rows[0] as { id: string; creative_code: string; status: string; video_url: string };
+  });
+}
+
 let adSeq = 0;
 /** Creates campaign / ad set / ad rows; returns the ad's uuid. */
 export async function addAd(db: Db, userId: string, opts: { campaign: string; adset: string; ad?: string; name?: string }) {

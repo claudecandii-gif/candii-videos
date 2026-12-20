@@ -1,6 +1,6 @@
 import { CheckCircle2, CircleAlert } from "lucide-react";
 import { Alert, Badge, Card, CardHeader, PageHeader, Table, Td, Th } from "@/components/ui";
-import { AngleForm, InviteForm, MemberControls, OwnNameForm, ProductForm, ProductToggle, RemoveAngle, ThresholdsForm } from "@/components/settings-client";
+import { AngleForm, InviteForm, MemberControls, OwnNameForm, PasswordForm, ProductForm, ProductToggle, RemoveAngle, ThresholdsForm } from "@/components/settings-client";
 import { SyncNowButton, TestConnectionButton } from "@/components/meta/sync-button";
 import { requireMember } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -36,7 +36,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <div className="space-y-6">
         <Card>
           <CardHeader title="Your profile" subtitle={`${profile.email} · ${ROLE_LABELS[profile.role]}`} />
-          <div className="p-5"><OwnNameForm name={profile.name} /></div>
+          <div className="space-y-4 p-5">
+            <OwnNameForm name={profile.name} />
+            <div>
+              <p className="mb-2 text-sm font-medium text-ink">Password</p>
+              <p className="mb-2 text-xs text-ink-3">Optional. Set one to sign in with your e-mail and a password instead of an e-mail link.</p>
+              <PasswordForm />
+            </div>
+          </div>
         </Card>
 
         {admin && (

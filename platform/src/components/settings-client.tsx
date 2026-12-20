@@ -6,6 +6,7 @@ import { addAngle, addProduct, inviteUser, removeAngle, saveThresholds, setProdu
 import { ROLE_LABELS, type AppRole } from "@/lib/domain";
 import type { PerformanceThresholds } from "@/lib/labels";
 import type { ActionResult } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/browser";
 
 function useAction() {
   const router = useRouter();
@@ -67,6 +68,34 @@ export function OwnNameForm({ name }: { name: string }) {
       <Input value={v} onChange={(e) => setV(e.target.value)} className="max-w-xs" aria-label="Your name" />
       <Button variant="secondary" disabled={pending}>Save</Button>
       {msg && <span className={msg.ok ? "self-center text-xs text-good" : "self-center text-xs text-bad"}>{msg.text}</span>}
+    </form>
+  );
+}
+
+export function PasswordForm() {
+  const [pw, setPw] = useState("");
+  const [again, setAgain] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setMsg(null);
+    if (pw.length < 8) return setMsg({ ok: false, text: "Use at least 8 characters." });
+    if (pw !== again) return setMsg({ ok: false, text: "The two passwords don't match." });
+    setBusy(true);
+    const { error } = await createClient().auth.updateUser({ password: pw });
+    setBusy(false);
+    if (error) return setMsg({ ok: false, text: error.message });
+    setPw("");
+    setAgain("");
+    setMsg({ ok: true, text: "Password saved. You can now sign in with your e-mail and this password." });
+  }
+  return (
+    <form className="flex flex-wrap items-center gap-2" onSubmit={submit}>
+      <Input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="New password" className="max-w-xs" aria-label="New password" />
+      <Input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} placeholder="Repeat password" className="max-w-xs" aria-label="Repeat password" />
+      <Button variant="secondary" disabled={busy}>{busy ? "Saving…" : "Set password"}</Button>
+      {msg && <span className={msg.ok ? "text-xs text-good" : "text-xs text-bad"}>{msg.text}</span>}
     </form>
   );
 }

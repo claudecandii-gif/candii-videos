@@ -23,7 +23,8 @@ export interface CreativeRow {
   name: string;
   product_id: string;
   parent_creative_id: string | null;
-  video_storage_path: string;
+  video_storage_path: string | null;
+  video_url: string | null;
   thumbnail_storage_path: string | null;
   original_filename: string;
   duration_seconds: number | null;
@@ -290,7 +291,7 @@ export async function getCreativeDetail(id: string) {
     deployments: deployments.map((d) => ({ ...d, metrics: metricsFor(perfByDeployment, d.id), daysLive: depStats.get(d.id) ?? 0 })),
     notes: (notesRes.data ?? []) as { id: string; note: string; note_type: string; user_id: string | null; created_at: string; deployment_id: string | null }[],
     names,
-    videoUrl: urls.get(c.video_storage_path) ?? null,
+    videoUrl: c.video_storage_path ? urls.get(c.video_storage_path) ?? null : null,
     thumbUrl: c.thumbnail_storage_path ? urls.get(c.thumbnail_storage_path) ?? null : null,
     daily: dailySeries,
     activity: (activityRes.data ?? []) as { id: number; action: string; summary: string; actor_id: string | null; created_at: string }[],

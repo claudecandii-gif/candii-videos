@@ -36,6 +36,10 @@ Browser ──► Supabase Storage (TUS resumable upload, user's own JWT, 6 MB c
 
 Migrations live in `supabase/migrations`, in order.
 
+### Video links
+
+A creative's video is either **uploaded** (`video_storage_path`, private bucket) or **linked** (`video_url`, e.g. a Google Drive or Canva share link). Exactly one is set (check constraint). Links keep big masters out of the storage quota on the free plan. Only an optional preview image (~50 KB, made in the browser from a local copy that is never uploaded) is stored. Drive and Canva links play inline (Drive `/preview`, Canva `?embed`), other links open in a new tab. A link can be corrected later, but an upload can't be swapped for a link or the other way round.
+
 ### Creative IDs
 
 `CND-<PRODUCT CODE>-<NNN>`, numbered per product. The trigger takes a row lock on the product (`UPDATE … RETURNING next_number`), so concurrent uploads never get the same number (covered by a test that runs 8 uploads in parallel). Numbers are never reused, even after archiving. Past 999 the number simply grows to 4 digits.

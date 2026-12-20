@@ -2,12 +2,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import * as tus from "tus-js-client";
-import { CheckCircle2, ChevronDown, FileVideo, UploadCloud, X } from "lucide-react";
+import { CheckCircle2, ChevronDown, FileVideo, Link2, UploadCloud, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/browser";
 import { env } from "@/lib/env";
 import { Alert, Button, ButtonLink, Card, Field, Input, Select, Textarea, cn } from "../ui";
 import { CONTENT_TYPES, LANGUAGES, MAX_VIDEO_BYTES, VIDEO_EXTENSIONS, VIDEO_MIME_TYPES } from "@/lib/domain";
-import { createCreative, discardUpload } from "@/app/(app)/creatives/actions";
+import { createCreative, createLinkedCreative, discardUpload } from "@/app/(app)/creatives/actions";
+import { normaliseVideoUrl, SOURCE_LABELS, videoSource } from "@/lib/video-links";
 import { fileSize, duration as fmtDuration } from "@/lib/format";
 import { todayIso } from "@/lib/dates";
 
@@ -16,6 +17,34 @@ interface Probe {
   width: number | null;
   height: number | null;
   thumb: Blob | null;
+}
+
+/** Resolves once the current frame is decoded and painted, so drawImage doesn't copy a blank frame. */
+function waitForPaintedFrame(video: HTMLVideoElement) {
+  return new Promise<void>((resolve) => {
+    const done = () => resolve();
+    const timer = setTimeout(done, 1500);
+    const v = video as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number };
+    if (typeof v.requestVideoFrameCallback === "function") {
+      v.requestVideoFrameCallback(() => { clearTimeout(timer); done(); });
+      // A paused video only presents a new frame when asked to; nudge it.
+      void video.play().then(() => video.pause()).catch(() => {});
+    } else if (video.readyState >= 2) {
+      clearTimeout(timer);
+      requestAnimationFrame(() => requestAnimationFrame(done));
+    } else {
+      video.addEventListener("loadeddata", () => { clearTimeout(timer); done(); }, { once: true });
+    }
+  });
+}
+
+function isMostlyBlack(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const { data } = ctx.getImageData(0, 0, w, h);
+  let sum = 0;
+  const step = Math.max(4, Math.floor(data.length / 4 / 400) * 4); // ~400 samples
+  let n = 0;
+  for (let i = 0; i < data.length; i += step) { sum += data[i] + data[i + 1] + data[i + 2]; n++; }
+  return sum / (n * 3) < 10;
 }
 
 /** Reads duration / size and grabs a frame as the thumbnail, entirely in the browser. */
@@ -41,13 +70,21 @@ async function probeVideo(file: File): Promise<Probe> {
       thumb: null,
     };
     try {
-      video.currentTime = Math.min(1, (video.duration || 2) * 0.15);
-      await wait("seeked", 10000);
       const scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(video.videoWidth * scale);
       canvas.height = Math.round(video.videoHeight * scale);
-      canvas.getContext("2d")!.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+      const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 2;
+      // Try an early frame first; if it comes out black (frame not painted yet, or a black
+      // opening), try later in the video.
+      for (const at of [Math.min(1, dur * 0.15), dur * 0.5]) {
+        video.currentTime = at;
+        await wait("seeked", 10000);
+        await waitForPaintedFrame(video);
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        if (!isMostlyBlack(ctx, canvas.width, canvas.height)) break;
+      }
       out.thumb = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.82));
     } catch {
       /* codec the browser cannot decode (e.g. some HEVC .mov): no thumbnail */
@@ -84,6 +121,10 @@ function titleFromFilename(name: string) {
 }
 
 type Phase = "idle" | "uploading" | "saving" | "done" | "error";
+type Mode = "upload" | "link";
+
+/** Supabase Free plan: largest file a single upload may be. */
+const FREE_PLAN_FILE_LIMIT = 50 * 1024 * 1024;
 
 export function UploadForm({
   products,
@@ -94,6 +135,8 @@ export function UploadForm({
   angles: string[];
   parents: { id: string; creative_code: string; name: string }[];
 }) {
+  const [mode, setMode] = useState<Mode>("upload");
+  const [link, setLink] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [probe, setProbe] = useState<Probe | null>(null);
@@ -132,6 +175,7 @@ export function UploadForm({
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (mode === "link") return submitLink(new FormData(e.currentTarget));
     if (!file) return setFileError("Choose a video file");
     if (!productId) return setError("Choose the product");
     const finalAngle = angle === "__custom" ? customAngle.trim() : angle;
@@ -212,7 +256,63 @@ export function UploadForm({
     } catch (err) {
       setPhase("error");
       const msg = err instanceof Error ? err.message : String(err);
-      setError(/413|too large|maximum allowed size/i.test(msg) ? "The file is larger than the storage limit set in Supabase. Ask the admin to raise it." : `Upload failed: ${msg}`);
+      setError(/413|too large|maximum allowed size/i.test(msg) ? "This video is bigger than the storage limit (50 MB on the free plan). Switch to \"Paste a link\" and keep the video in Google Drive or Canva instead." : `Upload failed: ${msg}`);
+      void discardUpload(id);
+    }
+  }
+
+  function metadata(fd: FormData) {
+    const finalAngle = angle === "__custom" ? customAngle.trim() : angle;
+    return {
+      product_id: productId,
+      name,
+      angle: finalAngle || null,
+      hook: fd.get("hook"),
+      content_type: fd.get("content_type"),
+      creator_name: fd.get("creator_name"),
+      editor_name: fd.get("editor_name"),
+      language: fd.get("language"),
+      campaign_brief: fd.get("campaign_brief"),
+      notes: fd.get("notes"),
+      received_at: String(fd.get("received_at") || todayIso()),
+      tags: String(fd.get("tags") ?? "").split(",").map((t) => t.trim()).filter(Boolean),
+      parent_creative_id: fd.get("parent_creative_id") || null,
+    };
+  }
+
+  /** Link mode: the video stays in Drive / Canva; only an optional preview image is stored. */
+  async function submitLink(fd: FormData) {
+    const url = normaliseVideoUrl(link);
+    if (!url) return setError("Paste the full share link, starting with https://");
+    if (!productId) return setError("Choose the product");
+    setError(null);
+    setPhase("saving");
+    const id = crypto.randomUUID();
+    idRef.current = id;
+    try {
+      let thumbPath: string | null = null;
+      if (probe?.thumb) {
+        const { error: tErr } = await createClient().storage.from("creatives").upload(`${id}/thumbnail.jpg`, probe.thumb, { contentType: "image/jpeg", upsert: false });
+        if (!tErr) thumbPath = `${id}/thumbnail.jpg`;
+      }
+      const res = await createLinkedCreative({
+        id,
+        ...metadata(fd),
+        video_url: url,
+        thumbnail_path: thumbPath,
+        original_filename: file?.name ?? null,
+        file_size: file?.size ?? null,
+        mime_type: file ? mimeFor(file) : null,
+        duration_seconds: probe?.duration ?? null,
+        width: probe?.width ?? null,
+        height: probe?.height ?? null,
+      });
+      if (!res.ok) throw new Error(res.error);
+      setResult(res.data!);
+      setPhase("done");
+    } catch (err) {
+      setPhase("error");
+      setError(`Could not save: ${err instanceof Error ? err.message : String(err)}`);
       void discardUpload(id);
     }
   }
@@ -226,6 +326,7 @@ export function UploadForm({
 
   function reset() {
     setFile(null);
+    setLink("");
     setProbe(null);
     setPreviewUrl(null);
     setName("");
@@ -241,7 +342,7 @@ export function UploadForm({
     return (
       <Card className="mx-auto max-w-xl p-8 text-center">
         <CheckCircle2 className="mx-auto size-10 text-good" aria-hidden />
-        <h2 className="mt-3 text-lg font-semibold">Creative uploaded</h2>
+        <h2 className="mt-3 text-lg font-semibold">{mode === "link" ? "Creative added" : "Creative uploaded"}</h2>
         <p className="mt-1 text-sm text-ink-2">It is in the Creative Library as</p>
         <p className="mt-2 font-mono text-2xl font-semibold text-brand">{result.code}</p>
         <p className="mt-3 text-sm text-ink-2">Use this ID at the start of the Meta ad name (e.g. <span className="font-mono">{result.code} | {name} | Test 01</span>) so performance attaches automatically.</p>
@@ -257,6 +358,32 @@ export function UploadForm({
     <form ref={formRef} onSubmit={submit} className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
       {/* file */}
       <div>
+        <div role="tablist" aria-label="How to add the video" className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-line-2 p-1 text-sm font-medium">
+          {([["upload", "Upload file", UploadCloud], ["link", "Paste a link (Drive / Canva)", Link2]] as const).map(([m, label, Icon]) => (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={mode === m}
+              disabled={busy}
+              onClick={() => { setMode(m); setError(null); }}
+              className={cn("inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-2", mode === m ? "bg-surface text-ink shadow-sm" : "text-ink-2 hover:text-ink")}
+            >
+              <Icon className="size-4 shrink-0" aria-hidden /> <span className="truncate">{label}</span>
+            </button>
+          ))}
+        </div>
+        {mode === "link" && (
+          <Card className="mb-3 space-y-3 p-4">
+            <Field label="Video link" required hint="In Google Drive: Share → General access → Anyone with the link → Copy link. In Canva: Share → Copy link.">
+              <Input type="url" value={link} onChange={(e) => setLink(e.target.value)} required placeholder="https://drive.google.com/file/d/…" maxLength={2000} />
+            </Field>
+            {link && normaliseVideoUrl(link) && (
+              <p className="text-xs text-ink-3">Recognised as a {SOURCE_LABELS[videoSource(link)]} link.</p>
+            )}
+            <p className="text-xs text-ink-2">Optional: also pick the same video from this device below. It is <strong>not uploaded</strong>; it only creates a preview picture and reads the length, so the library looks right.</p>
+          </Card>
+        )}
         {!file ? (
           <label
             onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
@@ -268,8 +395,8 @@ export function UploadForm({
             )}
           >
             <UploadCloud className="size-10 text-ink-3" aria-hidden />
-            <span className="mt-3 font-medium">Drop the video here, or tap to choose</span>
-            <span className="mt-1 text-sm text-ink-3">MP4, MOV, WebM, M4V, MKV · up to {fileSize(MAX_VIDEO_BYTES)}</span>
+            <span className="mt-3 font-medium">{mode === "link" ? "Optional: pick the video for a preview" : "Drop the video here, or tap to choose"}</span>
+            <span className="mt-1 text-sm text-ink-3">{mode === "link" ? "Nothing is uploaded except a small preview picture" : "MP4, MOV, WebM, M4V, MKV · up to 50 MB on the free plan"}</span>
             <input type="file" accept="video/*,.mov,.mp4,.m4v,.mkv,.webm" className="sr-only" onChange={(e) => void choose(e.target.files?.[0])} />
           </label>
         ) : (
@@ -300,6 +427,11 @@ export function UploadForm({
           </Card>
         )}
         {fileError && <p className="mt-2 text-sm text-bad">{fileError}</p>}
+        {mode === "upload" && file && file.size > FREE_PLAN_FILE_LIMIT && (
+          <Alert tone="warn" title="Bigger than 50 MB" className="mt-3">
+            The free plan only stores videos up to 50 MB. Compress it, or switch to <strong>Paste a link</strong> and keep it in Google Drive or Canva.
+          </Alert>
+        )}
       </div>
 
       {/* details */}
@@ -372,11 +504,11 @@ export function UploadForm({
                 <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${progress}%` }} />
               </div>
               {phase === "uploading" && <Button type="button" variant="ghost" size="sm" onClick={cancel}>Cancel upload</Button>}
-              <p className="text-xs text-ink-3">Keep this page open until the upload finishes. Interrupted uploads resume automatically.</p>
+              {mode === "upload" && <p className="text-xs text-ink-3">Keep this page open until the upload finishes. Interrupted uploads resume automatically.</p>}
             </div>
           ) : (
-            <Button type="submit" variant="brand" size="lg" className="w-full" disabled={!file || !productId || !name.trim()}>
-              <UploadCloud className="size-4" /> Upload creative
+            <Button type="submit" variant="brand" size="lg" className="w-full" disabled={(mode === "upload" ? !file : !link.trim()) || !productId || !name.trim()}>
+              {mode === "link" ? <><Link2 className="size-4" /> Add creative</> : <><UploadCloud className="size-4" /> Upload creative</>}
             </Button>
           )}
           <p className="text-xs text-ink-3">The Creative ID, thumbnail, upload date and your name are recorded automatically. <Link href="/creatives" className="underline">Back to library</Link></p>
