@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/browser";
 import { Alert, Button, Card, Field, Input } from "@/components/ui";
+import { mayCreateAccount } from "./actions";
 
 export function LoginForm({ next, initialError }: { next: string; initialError?: string }) {
   const router = useRouter();
@@ -26,11 +27,12 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
         router.refresh();
       }
     } else {
+      const shouldCreateUser = await mayCreateAccount(email).catch(() => false);
       const { error } = await supabase.auth.signInWithOtp({
         email,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`, shouldCreateUser: false },
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`, shouldCreateUser },
       });
-      if (error) setError(error.message);
+      if (error) setError(/signups not allowed/i.test(error.message) ? "There is no account for this e-mail yet. Ask an Admin to invite you." : error.message);
       else setSent(true);
     }
     setBusy(false);
