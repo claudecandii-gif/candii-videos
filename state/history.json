@@ -7,5 +7,9 @@
  {"date":"2026-12-19","product":"Candii Glow","storyId":"GLW-20261219-01","category":"Ingredient explanation","style":"Luxury product commercial","title":"Seven Ingredients. One Capsule.","slot":""},
  {"date":"2026-12-20","product":"Candii Glow","storyId":"GLW-20261220-01","category":"How-to-use","style":"2D cartoon animation","title":"Your Glow Routine in 3 Steps","slot":"9 AM"},
  {"date":"2026-12-20","product":"Candii Anti-Odor","storyId":"ANT-20261220-01","category":"Myth vs fact","style":"Motion graphics","title":"Freshness Myths, Busted","slot":"1 PM"},
- {"date":"2026-12-20","product":"Candii Chill","storyId":"CHL-20261220-01","category":"FAQ","style":"Interview-style animation","title":"Chill Q&A: Straight Answers","slot":"7 PM"}
+ {"date":"2026-12-20","product":"Candii Chill","storyId":"CHL-20261220-01","category":"FAQ","style":"Interview-style animation","title":"Chill Q&A: Straight Answers","slot":"7 PM"},
+ {"type":"video","date":"2026-12-21","product":"Candii Glow","storyId":"GLW-20261221-01","category":"Problem-awareness","style":"Stop-motion animation","title":"Winter Skin, Paper Cut Story","slot":"9 AM"},
+ {"type":"video","date":"2026-12-21","product":"Candii Anti-Odor","storyId":"ANT-20261221-01","category":"Educational","style":"Whiteboard animation","title":"Freshness, Drawn From Within","slot":"1 PM"},
+ {"type":"video","date":"2026-12-21","product":"Candii Chill","storyId":"CHL-20261221-01","category":"Emotional","style":"Short film","title":"Monday, Without the Rush","slot":"7 PM"},
+ {"type":"image","date":"2026-12-21","product":"Candii Glow","storyId":"GLW-20261221-IMG","concept":"What's inside flat-lay","background":"Warm cream paper with soft blush-red circles; drawn amla, orange slice and beetroot around the bottle","headline":"Six ingredients. One daily capsule.","slot":"4 PM"}
 ]
